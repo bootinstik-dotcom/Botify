@@ -6,6 +6,7 @@ import prismaPlugin from './plugins/prisma.js';
 import authPlugin from './plugins/authenticate.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
+import botRoutes from './routes/bots.js';
 
 const app = Fastify({ logger: true, trustProxy: env.NODE_ENV === 'production' });
 
@@ -20,6 +21,7 @@ await app.register(authPlugin);
 app.get('/health', async () => ({ status: 'ok', service: 'botify-core', time: new Date().toISOString() }));
 await app.register(authRoutes, { prefix: '/v1/auth' });
 await app.register(meRoutes, { prefix: '/v1/me' });
+await app.register(botRoutes, { prefix: '/v1/bots' });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, 'Unhandled request error');
