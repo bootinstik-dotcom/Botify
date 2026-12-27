@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole { CUSTOMER OWNER ADMIN STAFF }
+enum UserStatus { ACTIVE RESTRICTED DISABLED }
+enum BotStatus { DRAFT PENDING_DEPLOY ACTIVE STOPPED ERROR SUSPENDED }
+enum RuntimeType { TELEGRAM_SERVERLESS ALTARE VPS }
+enum SubscriptionStatus { ACTIVE EXPIRING_SOON GRACE_PERIOD EXPIRED SUSPENDED CANCELLED }
+enum OrderStatus { DRAFT PENDING_PAYMENT PAID IN_REVIEW APPROVED IN_PROGRESS COMPLETED REJECTED CANCELLED }
+enum PaymentStatus { CREATED PENDING CONFIRMING CONFIRMED UNDERPAID OVERPAID EXPIRED FAILED REFUNDED }
+enum PaymentAsset { GRAM USDT }
+enum HostingStatus { CONNECTED UNTESTED UNAVAILABLE }
+enum AuditAction { LOGIN USER_CREATED USER_UPDATED BOT_CREATED BOT_UPDATED TOKEN_ROTATED DEPLOYMENT_REQUESTED PAYMENT_UPDATED SUBSCRIPTION_UPDATED SETTINGS_UPDATED }
+
+model User {
+  id            String       @id @default(cuid())
+  telegramId    String       @unique
+  username      String?
+  firstName     String?
+  lastName      String?
+  languageCode  String       @default("en")
+  role          UserRole     @default(CUSTOMER)
+  status        UserStatus   @default(ACTIVE)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  bots          Bot[]
+  orders        Order[]
+  auditEvents   AuditLog[]   @relation("Actor")
+  notes         CustomerNote[]
+  subscriptions Subscription[]
+
+  @@index([role, status])
+}
+
+model Bot {
+  id               String      @id @default(cuid())
+  ownerId          String
+  owner            User        @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  name             String
+  username         String?
+  telegramBotId    String?
+  encryptedToken   String
+  tokenKeyVersion  Int         @default(1)
+  productCode      String?
+  status           BotStatus   @default(DRAFT)
+  runtime           RuntimeType?
+  runtimeAccountId String?
+  runtimeAppId     String?
+  lastHeartbeat    DateTime?
+  lastError        String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deployments      Deployment[]
+  subscription     Subscription?
+
+  @@index([ownerId, status])
+  @@index([runtime, status])
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  description    String?
+  category       String
+  isPublished    Boolean  @default(false)
+  basePriceMinor BigInt
+  currency       String   @default("USD")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  plans          Plan[]
+  orders         Order[]
+}
+
+model Plan {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  code           String
+  name           String
+  durationDays   Int
+  priceMinor     BigInt
+  currency       String   @default("USD")
+  features       Json
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  orders         Order[]
+  subscriptions  Subscription[]
+
+  @@unique([productId, code])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  publicCode    String      @unique
+  customerId    String
+  customer      User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  productId     String?
+  product       Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  planId        String?
+  plan          Plan?       @relation(fields: [planId], references: [id], onDelete: SetNull)
+  status        OrderStatus @default(DRAFT)
+  amountMinor   BigInt
+  currency      String      @default("USD")
+  description   String?
+  internalNotes String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  payments      Payment[]
+
+  @@index([customerId, status, createdAt])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  status         PaymentStatus @default(CREATED)
+  asset          PaymentAsset
+  network        String
+  tokenContract  String?
+  destination    String
+  expectedAmount Decimal       @db.Decimal(36, 18)
+  receivedAmount Decimal?      @db.Decimal(36, 18)
+  txHash         String?       @unique
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  providerRef    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([orderId, status])
+}
+
+model Subscription {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  botId       String             @unique
+  bot         Bot                @relation(fields: [botId], references: [id], onDelete: Restrict)
+  planId      String
+  plan        Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status      SubscriptionStatus @default(ACTIVE)
+  startsAt    DateTime
+  expiresAt   DateTime
+  graceEndsAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, expiresAt])
+}
+
+model HostingAccount {
+  id              String        @id @default(cuid())
+  provider        RuntimeType
+  label           String
+  accountHint     String?
+  encryptedApiKey String
+  keyVersion      Int           @default(1)
+  status          HostingStatus @default(UNTESTED)
+  lastCheckedAt   DateTime?
+  lastError       String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deployments     Deployment[]
+}
+
+model Deployment {
+  id               String         @id @default(cuid())
+  botId            String
+  bot              Bot            @relation(fields: [botId], references: [id], onDelete: Cascade)
+  hostingAccountId String?
+  hostingAccount   HostingAccount? @relation(fields: [hostingAccountId], references: [id], onDelete: SetNull)
+  runtime          RuntimeType
+  externalAppId    String?
+  status           String         @default("QUEUED")
+  version          String?
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  errorSummary     String?
+  createdAt        DateTime       @default(now())
+
+  @@index([botId, createdAt])
+  @@index([status, createdAt])
+}
+
+model CustomerNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String?
+  actor      User?       @relation("Actor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
