@@ -38,6 +38,20 @@ Telegram sign-in: POST /v1/auth/telegram with { "initData": "<Telegram.WebApp.in
 - Expired subscriptions suspend service; bot data is not deleted automatically.
 - Customers must only access bots and orders they own. Owner/admin privileges must be enforced in backend guards, never by hiding UI elements.
 
+## Catalog, plans and orders API
+
+- `GET /v1/catalog` — published products with active plans for signed-in customers.
+- `POST /v1/orders` — create an order from an active plan; the server calculates the price.
+- `GET /v1/orders` — list the signed-in customer's own orders.
+- `GET /v1/admin/products` — OWNER/ADMIN product and plan listing.
+- `POST /v1/admin/products` — create a product.
+- `PATCH /v1/admin/products/:productId` — update product fields and publish/unpublish.
+- `POST /v1/admin/products/:productId/plans` — create a plan for a product.
+- `GET /v1/admin/orders` — list recent orders across customers.
+- `PATCH /v1/admin/orders/:orderId/status` — update operational order status and internal notes. Payment confirmation remains separate and cannot be performed through this endpoint.
+
+All prices are sent as integer minor-unit strings; the API never trusts a customer-supplied price. OWNER bootstrap: set `OWNER_TELEGRAM_IDS=858897695` in the backend environment (the `.env.example` contains this initial value for setup guidance).
+
 ## Next implementation milestones
 1. Signed session cookies or short-lived access/refresh tokens and authentication middleware.
 2. Role + resource ownership guards and rate limiting.
