@@ -1,0 +1,47 @@
+# BOTIFY Core — foundation v0.1
+
+Central API/database foundation for the BOTIFY Telegram Mini App. Customer and owner interfaces are intended to use this same backend; access is controlled by server-side roles.
+
+## Included
+- PostgreSQL + Prisma data model for users, products, plans, bots, orders, crypto payments, subscriptions, hosting accounts, deployments, notes and audit logs.
+- Fastify + TypeScript API bootstrap.
+- Telegram Mini App initData signature and age validation.
+- Short-lived HMAC-signed bearer sessions and a protected /v1/me profile endpoint.
+- AES-256-GCM secret encryption helper for bot/provider credentials.
+- Basic health endpoint and initial Telegram sign-in route.
+
+## Important status
+This is a starter foundation, not a production-ready hosting control plane. Sessions are short-lived HMAC-signed bearer tokens; refresh-token rotation, logout/revocation, rate limits, CSRF/origin hardening and complete role/ownership guards are still required before public production use. The encryption key is a single environment key for local development; production should use a managed KMS and key rotation.
+
+No Altare, Telegram Serverless, VPS deployment, blockchain payment verification, or live bot control is connected yet. Payment records are designed to store verified chain observations; a client screenshot or client-side success must never mark a payment as paid.
+
+## Requirements
+- Node.js 22+
+- PostgreSQL 15+
+
+## Run locally
+1. Copy .env.example to .env and set real values.
+2. Create a PostgreSQL database and set DATABASE_URL.
+3. Install dependencies: npm install
+4. Generate Prisma client: npm run db:generate
+5. Create initial migration: npm run db:migrate
+6. Start development server: npm run dev
+
+Health check: GET /health
+Telegram sign-in: POST /v1/auth/telegram with { "initData": "<Telegram.WebApp.initData>" }. Use the returned bearer token for GET /v1/me in the Authorization header.
+
+## Core design decisions
+- Telegram numeric user IDs are stored as strings to avoid integer portability issues.
+- Monetary values in fiat use integer minor units (BigInt); token amounts use high-precision Decimal.
+- GRAM is modeled as an asset label only. Before enabling deposits, the exact token contract, chain/network and trusted verification source must be configured and independently verified. Do not assume GRAM means TON.
+- Bot tokens and provider API keys are encrypted at rest; never return them from API endpoints or write them to logs.
+- Expired subscriptions suspend service; bot data is not deleted automatically.
+- Customers must only access bots and orders they own. Owner/admin privileges must be enforced in backend guards, never by hiding UI elements.
+
+## Next implementation milestones
+1. Signed session cookies or short-lived access/refresh tokens and authentication middleware.
+2. Role + resource ownership guards and rate limiting.
+3. Customer/owner CRUD endpoints and safe bot-token registration/rotation.
+4. Product/plan/order/subscription services.
+5. Payment intent creation and on-chain verifier adapter.
+6. Runtime adapters for Telegram Serverless, Altare accounts and VPS; deployment queue and monitoring worker.
