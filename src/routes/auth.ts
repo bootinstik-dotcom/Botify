@@ -2,8 +2,10 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { validateTelegramInitData } from '../lib/telegram.js';
 import { issueSession } from '../lib/session.js';
+import { env } from '../lib/env.js';
 
 const bodySchema = z.object({ initData: z.string().min(1).max(10_000) });
+const ownerTelegramIds = new Set(env.OWNER_TELEGRAM_IDS.split(',').map(value => value.trim()).filter(Boolean));
 
 const authRoutes: FastifyPluginAsync = async app => {
   app.post('/telegram', async (request, reply) => {
@@ -22,11 +24,13 @@ const authRoutes: FastifyPluginAsync = async app => {
       create: {
         telegramId: String(tgUser.id), username: tgUser.username,
         firstName: tgUser.first_name, lastName: tgUser.last_name,
-        languageCode: tgUser.language_code ?? 'en'
+        languageCode: tgUser.language_code ?? 'en',
+        ...(ownerTelegramIds.has(String(tgUser.id)) ? { role: 'OWNER' as const } : {})
       },
       update: {
         username: tgUser.username, firstName: tgUser.first_name,
-        lastName: tgUser.last_name, languageCode: tgUser.language_code ?? 'en'
+        lastName: tgUser.last_name, languageCode: tgUser.language_code ?? 'en',
+        ...(ownerTelegramIds.has(String(tgUser.id)) ? { role: 'OWNER' as const } : {})
       },
       select: { id: true, telegramId: true, username: true, firstName: true, lastName: true, languageCode: true, role: true, status: true }
     });
