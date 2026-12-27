@@ -7,6 +7,7 @@ import authPlugin from './plugins/authenticate.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
 import botRoutes from './routes/bots.js';
+import customerRoutes from './routes/admin-customers.js';
 
 const app = Fastify({ logger: true, trustProxy: env.NODE_ENV === 'production' });
 
@@ -22,6 +23,7 @@ app.get('/health', async () => ({ status: 'ok', service: 'botify-core', time: ne
 await app.register(authRoutes, { prefix: '/v1/auth' });
 await app.register(meRoutes, { prefix: '/v1/me' });
 await app.register(botRoutes, { prefix: '/v1/bots' });
+await app.register(customerRoutes, { prefix: '/v1/admin/customers' });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, 'Unhandled request error');
