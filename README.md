@@ -45,3 +45,25 @@ Telegram sign-in: POST /v1/auth/telegram with { "initData": "<Telegram.WebApp.in
 4. Product/plan/order/subscription services.
 5. Payment intent creation and on-chain verifier adapter.
 6. Runtime adapters for Telegram Serverless, Altare accounts and VPS; deployment queue and monitoring worker.
+
+
+## Initial API endpoints
+
+All protected endpoints require `Authorization: Bearer <session-token>`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Service health |
+| POST | `/v1/auth/telegram` | Validate Mini App initData and create a short-lived session |
+| GET | `/v1/me` | Current signed-in user |
+| GET | `/v1/bots` | List the caller's bots; OWNER/ADMIN can list all |
+| POST | `/v1/bots` | Register a bot after Telegram getMe validation; token encrypted before storage |
+| GET | `/v1/bots/:botId` | Read a bot the caller owns; OWNER/ADMIN can read any |
+| GET | `/v1/admin/customers` | OWNER/ADMIN customer search and list |
+| POST | `/v1/admin/customers` | OWNER/ADMIN manually register an existing customer by Telegram ID |
+
+Bot registration accepts `{ "name": "...", "token": "..." }`. OWNER/ADMIN may additionally provide `customerId` to assign the bot to an existing customer. Raw bot tokens are never returned by these endpoints.
+
+Admin customer search accepts `?q=...` and `?take=...`. Manual customer registration creates a CUSTOMER account; it does not claim or authenticate that Telegram account. The customer must still sign in through Telegram Mini App.
+
+These endpoints are an early foundation. Add request rate limiting, session revocation/refresh, stronger audit coverage, and integration tests before public launch. No bot process is started or stopped by these API routes yet.
