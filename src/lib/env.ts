@@ -10,7 +10,8 @@ const schema = z.object({
   TELEGRAM_INIT_DATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(86400),
   SESSION_SECRET: z.string().min(32),
   TOKEN_ENCRYPTION_KEY: z.string().regex(/^[a-fA-F0-9]{64}$/, 'Must be 32 bytes encoded as 64 hex characters'),
-  CORS_ORIGINS: z.string().default('')
+  CORS_ORIGINS: z.string().default(''),
+  OWNER_TELEGRAM_IDS: z.string().default('')
 });
 
 export const env = schema.parse(process.env);
