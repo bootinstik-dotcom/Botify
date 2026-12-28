@@ -161,15 +161,15 @@ export const botRuntimeWebhookRoutes: FastifyPluginAsync = async app => {
       return reply.code(200).send({ ok: true });
     }
 
-    const command = message.text.trim().split(/\\s+/, 1)[0]?.split('@')[0]?.toLowerCase();
+    const command = message.text.trim().split(/\s+/, 1)[0]?.split('@')[0]?.toLowerCase();
     try {
       const token = decryptSecret(bot.encryptedToken, bot.tokenKeyVersion);
       let text: string | null = null;
       if (command === '/start') {
         const firstName = message.from?.first_name?.trim() || 'دوست عزیز';
-        text = `سلام ${firstName} 👋\\nربات شما با زیرساخت Serverless در BOTIFY فعاله.\\n\\nبرای راهنمایی /help رو بفرست.`;
+        text = `سلام ${firstName} 👋\nربات شما با زیرساخت Serverless در BOTIFY فعاله.\n\nبرای راهنمایی /help رو بفرست.`;
       } else if (command === '/help') {
-        text = `راهنمای ${bot.name}\\n/start — شروع\\n/help — راهنما`;
+        text = `راهنمای ${bot.name}\n/start — شروع\n/help — راهنما`;
       }
       if (text) await telegramCall(token, 'sendMessage', { chat_id: message.chat.id, text });
       await app.prisma.bot.update({
