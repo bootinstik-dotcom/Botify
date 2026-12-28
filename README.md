@@ -1,6 +1,12 @@
-# BOTIFY Core — foundation v0.1
+# BOTIFY — Telegram Mini App + API
 
 Central API/database foundation for the BOTIFY Telegram Mini App. Customer and owner interfaces are intended to use this same backend; access is controlled by server-side roles.
+
+## Current implementation
+- Responsive Persian/RTL Telegram Mini App served from the same Altare origin (`/`).
+- Telegram WebApp `initData` login, short-lived bearer session, customer dashboard, bot registration, catalog and customer orders.
+- Owner/admin views for orders, products and customers.
+- `/health` performs a real PostgreSQL query and returns HTTP 503 when Neon is unreachable.
 
 ## Included
 - PostgreSQL + Prisma data model for users, products, plans, bots, orders, crypto payments, subscriptions, hosting accounts, deployments, notes and audit logs.
