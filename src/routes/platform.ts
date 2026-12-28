@@ -5,25 +5,54 @@ import { env } from '../lib/env.js';
 const adminOnly = (role?: string) => role === 'OWNER' || role === 'ADMIN';
 const altareBase = 'https://console.altare.gg/api';
 const safeId = z.string().min(2).max(100).regex(/^[A-Za-z0-9_-]+$/);
+let tenantCache: { id: string; expiresAt: number } | null = null;
 
-async function altare(path: string, init: RequestInit = {}) {
-  if (!env.ALTARE_API_TOKEN || !env.ALTARE_TENANT_ID) throw new Error('ALTARE_NOT_CONFIGURED');
+function getAltareToken() {
+  // ALTARE_API_TOKEN may be injected by the hosting integration.
+  // Custom fallbacks are supported because Altare reserves ALTARE_* variable names.
+  return env.ALTARE_API_TOKEN || env.BOTIFY_ALTARE_TOKEN || env.ALTARE_TOKEN || '';
+}
+
+async function altareRequest(path: string, init: RequestInit = {}) {
+  const token = getAltareToken();
+  if (!token) throw new Error('ALTARE_TOKEN_NOT_AVAILABLE');
   const response = await fetch(`${altareBase}${path}`, {
     ...init,
     headers: {
-      authorization: `Bearer ${env.ALTARE_API_TOKEN}`,
+      authorization: `Bearer ${token}`,
       'content-type': 'application/json',
       ...(init.headers ?? {})
     },
-    signal: AbortSignal.timeout(12_000)
+    signal: AbortSignal.timeout(15_000)
   });
   const body = await response.json().catch(() => ({})) as Record<string, any>;
   if (!response.ok) {
-    const err = new Error(response.status === 401 || response.status === 403 ? 'ALTARE_PERMISSION_OR_TOKEN_ERROR' : response.status === 404 ? 'ALTARE_RESOURCE_NOT_FOUND' : 'ALTARE_REQUEST_FAILED');
+    const code = body?.code || body?.error || '';
+    const err = new Error(
+      response.status === 401 ? 'ALTARE_TOKEN_INVALID_OR_REVOKED' :
+      response.status === 403 ? 'ALTARE_TOKEN_MISSING_SCOPE' :
+      response.status === 404 ? 'ALTARE_RESOURCE_NOT_FOUND' :
+      response.status === 429 ? 'ALTARE_RATE_LIMIT' :
+      code || 'ALTARE_REQUEST_FAILED'
+    );
     (err as any).statusCode = response.status;
     throw err;
   }
   return body;
+}
+
+async function getTenantId() {
+  if (tenantCache && tenantCache.expiresAt > Date.now()) return tenantCache.id;
+  const tokenInfo = await altareRequest('/api-tokens/self');
+  const id = tokenInfo?.team?.id;
+  if (typeof id !== 'string' || !id) throw new Error('ALTARE_TEAM_ID_NOT_RETURNED');
+  tenantCache = { id, expiresAt: Date.now() + 10 * 60 * 1000 };
+  return id;
+}
+
+async function altare(path: string, init: RequestInit = {}) {
+  const tenantId = await getTenantId();
+  return altareRequest(`/tenants/${encodeURIComponent(tenantId)}${path}`, init);
 }
 
 const platformRoutes: FastifyPluginAsync = async app => {
@@ -61,7 +90,9 @@ const platformRoutes: FastifyPluginAsync = async app => {
       const payload = await response.json() as any;
       if (!response.ok) {
         request.log.error({ status: response.status, providerCode: payload?.error?.status }, 'Gemini request failed');
-        return reply.code(response.status === 429 ? 429 : 502).send({ error: response.status === 429 ? 'GEMINI_RATE_LIMIT' : 'GEMINI_REQUEST_FAILED' });
+        return reply.code(response.status === 429 ? 429 : 502).send({
+          error: response.status === 429 ? 'GEMINI_RATE_LIMIT' : 'GEMINI_REQUEST_FAILED'
+        });
       }
       const text = (payload.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('').trim();
       if (!text) return reply.code(502).send({ error: 'GEMINI_EMPTY_RESPONSE' });
@@ -74,17 +105,31 @@ const platformRoutes: FastifyPluginAsync = async app => {
 
   app.get('/admin/platform/status', { preHandler: app.authenticate }, async (request, reply) => {
     if (!adminOnly(request.authUser?.role)) return reply.code(403).send({ error: 'FORBIDDEN' });
-    return { altareConfigured: Boolean(env.ALTARE_API_TOKEN && env.ALTARE_TENANT_ID), tenantConfigured: Boolean(env.ALTARE_TENANT_ID), provider: 'ALTARE' };
+    const tokenConfigured = Boolean(getAltareToken());
+    if (!tokenConfigured) return { altareConfigured: false, tenantConfigured: false, provider: 'ALTARE' };
+    try {
+      const info = await altareRequest('/api-tokens/self');
+      tenantCache = { id: String(info.team.id), expiresAt: Date.now() + 10 * 60 * 1000 };
+      return {
+        altareConfigured: true,
+        tenantConfigured: Boolean(info.team?.id),
+        teamName: info.team?.name ?? null,
+        scopes: Array.isArray(info.scopes) ? info.scopes : [],
+        provider: 'ALTARE'
+      };
+    } catch (error) {
+      return reply.code(502).send({ error: error instanceof Error ? error.message : 'ALTARE_REQUEST_FAILED' });
+    }
   });
 
   app.get('/admin/platform/servers', { preHandler: app.authenticate }, async (request, reply) => {
     if (!adminOnly(request.authUser?.role)) return reply.code(403).send({ error: 'FORBIDDEN' });
     try {
-      const data = await altare(`/tenants/${encodeURIComponent(env.ALTARE_TENANT_ID)}/servers`);
+      const data = await altare('/servers');
       return { servers: data.items ?? [] };
     } catch (error) {
       const code = error instanceof Error ? error.message : 'ALTARE_REQUEST_FAILED';
-      return reply.code(code === 'ALTARE_NOT_CONFIGURED' ? 503 : 502).send({ error: code });
+      return reply.code(code === 'ALTARE_TOKEN_NOT_AVAILABLE' ? 503 : 502).send({ error: code });
     }
   });
 
@@ -94,8 +139,13 @@ const platformRoutes: FastifyPluginAsync = async app => {
     const body = z.object({ signal: z.enum(['start','stop','restart']) }).safeParse(request.body);
     if (!params.success || !body.success) return reply.code(400).send({ error: 'INVALID_REQUEST' });
     try {
-      const data = await altare(`/tenants/${encodeURIComponent(env.ALTARE_TENANT_ID)}/servers/${encodeURIComponent(params.data.serverId)}/power`, { method: 'POST', body: JSON.stringify(body.data) });
-      await app.prisma.auditLog.create({ data: { actorId: request.authUser!.sub, action: 'BOT_UPDATED', entityType: 'AltareServer', entityId: params.data.serverId, metadata: { signal: body.data.signal } } });
+      const data = await altare(`/servers/${encodeURIComponent(params.data.serverId)}/power`, {
+        method: 'POST', body: JSON.stringify(body.data)
+      });
+      await app.prisma.auditLog.create({ data: {
+        actorId: request.authUser!.sub, action: 'BOT_UPDATED', entityType: 'AltareServer',
+        entityId: params.data.serverId, metadata: { signal: body.data.signal }
+      } });
       return { ok: true, result: data };
     } catch (error) {
       const code = error instanceof Error ? error.message : 'ALTARE_REQUEST_FAILED';
@@ -108,8 +158,13 @@ const platformRoutes: FastifyPluginAsync = async app => {
     const params = z.object({ serverId: safeId }).safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: 'INVALID_REQUEST' });
     try {
-      const data = await altare(`/tenants/${encodeURIComponent(env.ALTARE_TENANT_ID)}/servers/${encodeURIComponent(params.data.serverId)}/git/deploy`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
-      await app.prisma.auditLog.create({ data: { actorId: request.authUser!.sub, action: 'DEPLOYMENT_REQUESTED', entityType: 'AltareServer', entityId: params.data.serverId } });
+      const data = await altare(`/servers/${encodeURIComponent(params.data.serverId)}/git/deploy`, {
+        method: 'POST', body: JSON.stringify({ ref: 'main' })
+      });
+      await app.prisma.auditLog.create({ data: {
+        actorId: request.authUser!.sub, action: 'DEPLOYMENT_REQUESTED',
+        entityType: 'AltareServer', entityId: params.data.serverId
+      } });
       return { ok: true, deployment: data.deployment ?? data };
     } catch (error) {
       const code = error instanceof Error ? error.message : 'ALTARE_REQUEST_FAILED';
@@ -120,10 +175,13 @@ const platformRoutes: FastifyPluginAsync = async app => {
   app.get('/admin/platform/servers/:serverId/logs', { preHandler: app.authenticate }, async (request, reply) => {
     if (!adminOnly(request.authUser?.role)) return reply.code(403).send({ error: 'FORBIDDEN' });
     const params = z.object({ serverId: safeId }).safeParse(request.params);
-    const query = z.object({ limit: z.coerce.number().int().min(1).max(300).default(100), stream: z.enum(['all','stdout','stderr','system']).default('all') }).safeParse(request.query);
+    const query = z.object({
+      limit: z.coerce.number().int().min(1).max(1000).default(200),
+      stream: z.enum(['all','stdout','stderr']).default('all')
+    }).safeParse(request.query);
     if (!params.success || !query.success) return reply.code(400).send({ error: 'INVALID_REQUEST' });
     try {
-      const data = await altare(`/tenants/${encodeURIComponent(env.ALTARE_TENANT_ID)}/servers/${encodeURIComponent(params.data.serverId)}/logs?limit=${query.data.limit}&stream=${query.data.stream}`);
+      const data = await altare(`/servers/${encodeURIComponent(params.data.serverId)}/logs?limit=${query.data.limit}&stream=${query.data.stream}`);
       return { lines: data.lines ?? [], next: data.next ?? null };
     } catch (error) {
       const code = error instanceof Error ? error.message : 'ALTARE_REQUEST_FAILED';
