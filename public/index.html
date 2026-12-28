@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9fc">
+  <title>BOTIFY — مرکز مدیریت ربات‌ها</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="BOTIFY"><span class="brand-mark">B</span><span>BOTIFY</span></a>
+      <div class="top-actions"><span id="connection" class="connection"><i></i> در حال اتصال</span><button id="refresh" class="icon-btn" aria-label="تازه‌سازی">↻</button></div>
+    </header>
+    <main>
+      <section id="welcome" class="welcome card">
+        <div class="eyebrow">BOTIFY CONTROL CENTER</div>
+        <h1>مدیریت ربات‌ها،<br><span>ساده و یکپارچه.</span></h1>
+        <p>ربات‌های تلگرامت رو ثبت کن، سرویس مناسب انتخاب کن و وضعیتشون رو از یک جا ببین.</p>
+        <div id="login-state" class="notice">برای ورود، این Mini App رو از داخل تلگرام باز کن.</div>
+      </section>
+      <section id="app-content" hidden>
+        <section class="hello-row">
+          <div><div class="eyebrow">داشبورد شما</div><h1>سلام <span id="first-name">دوست من</span> 👋</h1><p class="muted">وضعیت سرویس‌هات رو اینجا دنبال کن.</p></div>
+          <div class="avatar" id="avatar">B</div>
+        </section>
+        <section class="stats">
+          <article class="stat-card"><span>ربات‌های من</span><strong id="bot-count">۰</strong><small>ثبت‌شده در BOTIFY</small></article>
+          <article class="stat-card"><span>سفارش‌ها</span><strong id="order-count">۰</strong><small>کل درخواست‌ها</small></article>
+          <article class="stat-card"><span>سرویس‌های فعال</span><strong id="active-count">۰</strong><small>در حال اجرا</small></article>
+        </section>
+        <nav class="tabs" aria-label="بخش‌ها">
+          <button class="tab active" data-tab="bots">ربات‌های من</button>
+          <button class="tab" data-tab="market">بازار سرویس‌ها</button>
+          <button class="tab" data-tab="orders">سفارش‌ها</button>
+          <button class="tab admin-only" data-tab="admin" hidden>مدیریت</button>
+        </nav>
+        <section id="panel-bots" class="panel">
+          <div class="section-head"><div><h2>ربات‌های من</h2><p class="muted">توکن ربات فقط برای اعتبارسنجی و اتصال امن استفاده می‌شود.</p></div><button id="add-bot-open" class="primary">＋ افزودن ربات</button></div>
+          <div id="bot-list" class="card-list"><div class="empty">در حال دریافت اطلاعات…</div></div>
+          <form id="add-bot-form" class="form-card" hidden>
+            <div class="section-head"><div><h3>اتصال ربات تلگرام</h3><p class="muted">توکن را از BotFather دریافت کن.</p></div><button type="button" id="add-bot-close" class="icon-btn">×</button></div>
+            <label>نام نمایشی ربات<input name="name" required minlength="2" maxlength="80" placeholder="مثلاً فروشگاه من"></label>
+            <label>توکن BotFather<input name="token" required minlength="30" autocomplete="off" placeholder="123456:ABC…"></label>
+            <p class="hint">توکن رمزنگاری‌شده ذخیره می‌شود و دوباره در صفحه نمایش داده نخواهد شد.</p>
+            <button class="primary" type="submit">اعتبارسنجی و ثبت ربات</button>
+            <div class="form-message" id="bot-message"></div>
+          </form>
+        </section>
+        <section id="panel-market" class="panel" hidden><div class="section-head"><div><h2>بازار سرویس‌ها</h2><p class="muted">پلن مناسب رباتت رو انتخاب کن.</p></div></div><div id="catalog-list" class="card-list"><div class="empty">در حال بارگذاری…</div></div></section>
+        <section id="panel-orders" class="panel" hidden><div class="section-head"><div><h2>سفارش‌های من</h2><p class="muted">پیگیری درخواست‌ها و وضعیت خرید.</p></div></div><div id="order-list" class="card-list"><div class="empty">در حال بارگذاری…</div></div></section>
+        <section id="panel-admin" class="panel" hidden><div class="section-head"><div><h2>مدیریت</h2><p class="muted">نمای کلی سفارش‌ها و محصولات مدیریتی.</p></div></div><div class="admin-grid"><button class="admin-link" data-admin="products">مدیریت محصولات <span>›</span></button><button class="admin-link" data-admin="orders">مدیریت سفارش‌ها <span>›</span></button><button class="admin-link" data-admin="customers">مدیریت مشتریان <span>›</span></button></div><div id="admin-output" class="card-list"></div></section>
+      </section>
+    </main>
+    <footer><span>BOTIFY</span><span>ساخته‌شده برای مدیریت یکپارچه</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
