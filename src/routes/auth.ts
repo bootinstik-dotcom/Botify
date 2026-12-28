@@ -15,7 +15,7 @@ const authRoutes: FastifyPluginAsync = async app => {
     let tgUser;
     try { tgUser = validateTelegramInitData(parsed.data.initData); }
     catch (error) {
-      request.log.warn({ err: error }, 'Telegram initData validation failed');
+      request.log.warn({ reason: error instanceof Error ? error.message : 'unknown' }, 'Telegram initData validation failed');
       return reply.code(401).send({ error: 'INVALID_TELEGRAM_AUTH' });
     }
 
