@@ -23,3 +23,9 @@
 .ai-message{line-height:2;white-space:pre-wrap}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2878f044;outline-offset:2px}
 @media(max-width:650px){.shell{padding-left:15px;padding-right:15px}.welcome{padding:25px 22px;grid-template-columns:1fr}.welcome-art{height:150px;order:-1}.welcome-art .orb-a{width:125px;height:125px}.welcome-art .orb-b{width:90px;height:90px}.art-core{width:68px;height:68px;border-radius:22px;font-size:36px}.chip-top{right:calc(50% - 105px)}.chip-bottom{left:calc(50% - 105px)}.stats{gap:8px}.stat-card{padding:13px 11px}.stat-card strong{font-size:23px}.tab{padding:9px 11px}.server-metrics{gap:6px}.server-metrics span{padding:7px 8px}}
+
+.wave{display:inline-flex;vertical-align:middle;color:#478be9}
+.wave svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.button-icon{width:16px;height:16px;vertical-align:middle;margin-left:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.admin-link{display:flex;align-items:center;gap:10px}
+.admin-link svg{width:19px;height:19px;flex:none;fill:none;stroke:#4288eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
