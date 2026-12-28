@@ -7,6 +7,7 @@ const schema = z.object({
   HOST: z.string().default('0.0.0.0'),
   DATABASE_URL: z.string().min(1),
   TELEGRAM_BOT_TOKEN: z.string().min(20),
+  TELEGRAM_WEBHOOK_AUTOREGISTER: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   TELEGRAM_INIT_DATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(86400),
   SESSION_SECRET: z.string().min(32),
   TOKEN_ENCRYPTION_KEY: z.string().regex(/^[a-fA-F0-9]{64}$/, 'Must be 32 bytes encoded as 64 hex characters'),
