@@ -64,10 +64,10 @@ All prices are sent as integer minor-unit strings; the API never trusts a custom
 
 - `GEMINI_API_KEY` — server-side Google AI Studio key for Gemini assistant.
 - `GEMINI_MODEL` — defaults to `gemini-3.8-flash`.
-- `ALTARE_API_TOKEN` — Altare team API token with `servers:view`, `servers:power`, and `servers:console` scopes (deploy also requires `servers:power`).
-- `ALTARE_TENANT_ID` — Altare team/tenant ID.
+- `ALTARE_API_TOKEN` — used when provided by the hosting integration. BOTIFY also accepts `BOTIFY_ALTARE_TOKEN` as a custom secret if a token must be supplied manually. Required scopes: `servers:view`, `servers:power`, and `servers:console`.
+- The Altare team ID is resolved automatically from `GET /api/api-tokens/self`; no tenant ID variable is needed.
 
-Never put these keys in Mini App JavaScript or commit them to GitHub. Configure them in Altare → Deployments → Settings → Variables.
+Never put these keys in Mini App JavaScript or commit them to GitHub. Configure custom secrets in Altare → Deployments → Settings → Variables. Do not create `ALTARE_TENANT_ID`; the team ID is fetched from the token.
 
 ## New endpoints
 
