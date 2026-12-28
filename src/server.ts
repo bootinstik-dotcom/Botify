@@ -43,15 +43,15 @@ await app.register(authPlugin);
 // Serve the Telegram Mini App from the same origin as the API.
 app.get('/', async (_request, reply) => {
   const page = await readFile(resolve(process.cwd(), 'public/index.html'));
-  return reply.type('text/html; charset=utf-8').send(page);
+  return reply.header('Cache-Control', 'no-store, max-age=0').type('text/html; charset=utf-8').send(page);
 });
 app.get('/app.js', async (_request, reply) => {
   const asset = await readFile(resolve(process.cwd(), 'public/app.js'));
-  return reply.type('application/javascript; charset=utf-8').send(asset);
+  return reply.header('Cache-Control', 'no-store, max-age=0').type('application/javascript; charset=utf-8').send(asset);
 });
 app.get('/styles.css', async (_request, reply) => {
   const asset = await readFile(resolve(process.cwd(), 'public/styles.css'));
-  return reply.type('text/css; charset=utf-8').send(asset);
+  return reply.header('Cache-Control', 'no-store, max-age=0').type('text/css; charset=utf-8').send(asset);
 });
 
 // This check includes PostgreSQL, so platform health checks only pass when Neon is reachable.
