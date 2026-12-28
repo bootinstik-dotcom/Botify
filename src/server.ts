@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { env, corsOrigins } from './lib/env.js';
 import prismaPlugin from './plugins/prisma.js';
 import authPlugin from './plugins/authenticate.js';
@@ -13,7 +15,22 @@ import adminCommerceRoutes, { customerOrderRoutes } from './routes/commerce.js';
 
 const app = Fastify({ logger: true, trustProxy: env.NODE_ENV === 'production' });
 
-await app.register(helmet);
+await app.register(helmet, {
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://telegram.org'],
+      styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'self'']
+    }
+  }
+});
 await app.register(cors, {
   origin: corsOrigins.length ? corsOrigins : env.NODE_ENV !== 'production',
   credentials: true
@@ -21,7 +38,31 @@ await app.register(cors, {
 await app.register(prismaPlugin);
 await app.register(authPlugin);
 
-app.get('/health', async () => ({ status: 'ok', service: 'botify-core', time: new Date().toISOString() }));
+// Serve the Telegram Mini App from the same origin as the API.
+app.get('/', async (_request, reply) => {
+  const page = await readFile(resolve(process.cwd(), 'public/index.html'));
+  return reply.type('text/html; charset=utf-8').send(page);
+});
+app.get('/app.js', async (_request, reply) => {
+  const asset = await readFile(resolve(process.cwd(), 'public/app.js'));
+  return reply.type('application/javascript; charset=utf-8').send(asset);
+});
+app.get('/styles.css', async (_request, reply) => {
+  const asset = await readFile(resolve(process.cwd(), 'public/styles.css'));
+  return reply.type('text/css; charset=utf-8').send(asset);
+});
+
+// This check includes PostgreSQL, so platform health checks only pass when Neon is reachable.
+app.get('/health', async (_request, reply) => {
+  try {
+    await app.prisma.$queryRaw`SELECT 1`;
+    return { status: 'ok', service: 'botify-core', database: 'connected', time: new Date().toISOString() };
+  } catch (error) {
+    app.log.error({ err: error }, 'Database health check failed');
+    return reply.code(503).send({ status: 'degraded', service: 'botify-core', database: 'unavailable', time: new Date().toISOString() });
+  }
+});
+
 await app.register(authRoutes, { prefix: '/v1/auth' });
 await app.register(meRoutes, { prefix: '/v1/me' });
 await app.register(botRoutes, { prefix: '/v1/bots' });
