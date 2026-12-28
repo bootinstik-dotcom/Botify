@@ -28,7 +28,7 @@ await app.register(helmet, {
       connectSrc: ["'self'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
-      frameAncestors: ["'none'"],
+      frameAncestors: ["'self'", 'https://web.telegram.org', 'https://*.telegram.org'],
       formAction: ["'self'"]
     }
   }
