@@ -11,7 +11,9 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32),
   TOKEN_ENCRYPTION_KEY: z.string().regex(/^[a-fA-F0-9]{64}$/, 'Must be 32 bytes encoded as 64 hex characters'),
   CORS_ORIGINS: z.string().default(''),
-  OWNER_TELEGRAM_IDS: z.string().default('')
+  OWNER_TELEGRAM_IDS: z.string().default(''),
+  PUBLIC_APP_URL: z.string().url().default('https://botify.go.altare.global'),
+  TELEGRAM_WEBHOOK_SECRET: z.string().min(32).default(process.env.SESSION_SECRET ?? '')
 });
 
 export const env = schema.parse(process.env);
