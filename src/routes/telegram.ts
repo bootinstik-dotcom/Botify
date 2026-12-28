@@ -35,7 +35,9 @@ async function sendStartMessage(chatId: number | string, firstName?: string) {
     text: `سلام ${name} 👋\nبه BOTIFY خوش اومدی!\n\nاز طریق دکمه زیر وارد پنل شو و ربات‌هات رو مدیریت کن.`,
     reply_markup: {
       inline_keyboard: [[{
-        text: '🚀 ورود به پنل BOTIFY',
+        text: 'ورود به پنل BOTIFY',
+        icon_custom_emoji_id: '5983399041197675256',
+        style: 'primary',
         web_app: { url: env.PUBLIC_APP_URL }
       }]]
     }
@@ -78,10 +80,54 @@ const telegramWebhookRoutes: FastifyPluginAsync = async app => {
         });
         await sendStartMessage(message.chat.id, message.from.first_name);
       } else if (command === '/help') {
-        await telegramCall('sendMessage', {
-          chat_id: message.chat.id,
-          text: 'راهنمای BOTIFY\n/start — شروع و ورود به پنل\n/help — نمایش راهنما'
-        });
+        try {
+          await telegramCall('sendRichMessage', {
+            chat_id: message.chat.id,
+            rich_message: {
+              is_rtl: true,
+              blocks: [
+                { type: 'heading', size: 2, text: 'راهنمای BOTIFY' },
+                { type: 'paragraph', text: 'مرکز کنترل یکپارچه برای اتصال و مدیریت ربات‌ها، سفارش سرویس‌ها و دسترسی به دستیار هوشمند.' },
+                { type: 'table', is_bordered: true, is_compact: true, cells: [
+                  [
+                    { text: 'بخش', is_header: true, align: 'right', valign: 'middle' },
+                    { text: 'کاربرد', is_header: true, align: 'right', valign: 'middle' }
+                  ],
+                  [
+                    { text: 'ربات‌های من', align: 'right', valign: 'middle' },
+                    { text: 'اتصال و مدیریت ربات‌ها', align: 'right', valign: 'middle' }
+                  ],
+                  [
+                    { text: 'بازار سرویس‌ها', align: 'right', valign: 'middle' },
+                    { text: 'مشاهده پلن‌ها و ثبت سفارش', align: 'right', valign: 'middle' }
+                  ],
+                  [
+                    { text: 'دستیار هوشمند', align: 'right', valign: 'middle' },
+                    { text: 'راهنمایی و پشتیبانی هوشمند', align: 'right', valign: 'middle' }
+                  ]
+                ]},
+                { type: 'buttons', align: 'center', buttons: [{
+                  text: 'ورود به پنل BOTIFY',
+                  style: 'primary',
+                  web_app: { url: env.PUBLIC_APP_URL }
+                }]},
+                { type: 'paragraph', text: 'برای شروع دوباره از دستور /start استفاده کن.' }
+              ]
+            }
+          });
+        } catch (error) {
+          request.log.warn({ err: error }, 'Rich help message unavailable; using standard message');
+          await telegramCall('sendMessage', {
+            chat_id: message.chat.id,
+            text: 'راهنمای BOTIFY\n/start — شروع و ورود به پنل\n/help — نمایش راهنما',
+            reply_markup: { inline_keyboard: [[{
+              text: 'ورود به پنل BOTIFY',
+              icon_custom_emoji_id: '5983399041197675256',
+              style: 'primary',
+              web_app: { url: env.PUBLIC_APP_URL }
+            }]] }
+          });
+        }
       } else if (command?.startsWith('/')) {
         await telegramCall('sendMessage', {
           chat_id: message.chat.id,
