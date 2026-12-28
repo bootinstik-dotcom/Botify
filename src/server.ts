@@ -12,6 +12,7 @@ import botRoutes from './routes/bots.js';
 import customerRoutes from './routes/admin-customers.js';
 import catalogRoutes from './routes/catalog.js';
 import adminCommerceRoutes, { customerOrderRoutes } from './routes/commerce.js';
+import telegramWebhookRoutes, { registerTelegramWebhook } from './routes/telegram.js';
 
 const app = Fastify({ logger: true, trustProxy: env.NODE_ENV === 'production' });
 
@@ -70,6 +71,7 @@ await app.register(customerRoutes, { prefix: '/v1/admin/customers' });
 await app.register(catalogRoutes, { prefix: '/v1/catalog' });
 await app.register(customerOrderRoutes, { prefix: '/v1/orders' });
 await app.register(adminCommerceRoutes, { prefix: '/v1/admin' });
+await app.register(telegramWebhookRoutes, { prefix: '/telegram' });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, 'Unhandled request error');
