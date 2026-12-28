@@ -17,7 +17,8 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
   ALTARE_API_TOKEN: z.string().optional().default(''),
-  ALTARE_TENANT_ID: z.string().optional().default('')
+  ALTARE_TOKEN: z.string().optional().default(''),
+  BOTIFY_ALTARE_TOKEN: z.string().optional().default('')
 });
 
 export const env = schema.parse(process.env);
