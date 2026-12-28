@@ -48,7 +48,8 @@ const adminCommerceRoutes: FastifyPluginAsync = async app => {
     const params = z.object({ productId: z.string().cuid() }).safeParse(request.params);
     const body = z.object({ name: z.string().trim().min(2).max(100).optional(), description: z.string().trim().max(2000).nullable().optional(), category: z.string().trim().min(2).max(60).optional(), basePriceMinor: z.string().regex(/^\\d+$/).optional(), currency: z.string().length(3).optional(), isPublished: z.boolean().optional() }).strict().safeParse(request.body);
     if (!params.success || !body.success || Object.keys(body.data).length === 0) return reply.code(400).send({ error: 'INVALID_REQUEST' });
-    const data = { ...body.data, ...(body.data.basePriceMinor ? { basePriceMinor: BigInt(body.data.basePriceMinor) } : {}) };
+    const { basePriceMinor, ...productFields } = body.data;
+    const data = { ...productFields, ...(basePriceMinor !== undefined ? { basePriceMinor: BigInt(basePriceMinor) } : {}) };
     const p = await app.prisma.product.update({ where: { id: params.data.productId }, data });
     await app.prisma.auditLog.create({ data: { actorId: request.authUser!.sub, action: 'SETTINGS_UPDATED', entityType: 'Product', entityId: p.id, metadata: { operation: 'updated' } } });
     return { product: { ...p, basePriceMinor: p.basePriceMinor.toString() } };
