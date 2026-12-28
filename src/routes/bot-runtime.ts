@@ -178,7 +178,11 @@ export const botRuntimeWebhookRoutes: FastifyPluginAsync = async app => {
         const firstName = message.from?.first_name?.trim() || 'دوست عزیز';
         text = `سلام ${firstName} 👋\nربات شما با زیرساخت Serverless در BOTIFY فعاله.\n\nبرای راهنمایی /help رو بفرست.`;
       } else if (command === '/help') {
-        text = `راهنمای ${bot.name}\n/start — شروع\n/help — راهنما`;
+        text = `راهنمای ${bot.name}\n/start — شروع\n/help — راهنما\n/ping — بررسی وضعیت`;
+      } else if (command === '/ping') {
+        text = 'ربات فعاله و به زیرساخت Serverless متصله. 🟢';
+      } else if (message.text.trim()) {
+        text = `پیامت دریافت شد: ${message.text.trim().slice(0, 3000)}`;
       }
       if (text) await telegramCall(token, 'sendMessage', { chat_id: message.chat.id, text });
       await app.prisma.bot.update({
