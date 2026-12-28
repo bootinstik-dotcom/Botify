@@ -7,7 +7,7 @@ const productSchema = z.object({
   name: z.string().trim().min(2).max(100),
   description: z.string().trim().max(2000).optional(),
   category: z.string().trim().min(2).max(60),
-  basePriceMinor: z.string().regex(/^\\d+$/),
+  basePriceMinor: z.string().regex(/^\d+$/),
   currency: z.string().trim().length(3).default('USD'),
   isPublished: z.boolean().default(false)
 });
@@ -15,7 +15,7 @@ const planSchema = z.object({
   code: z.string().trim().min(2).max(40).regex(/^[a-z0-9_-]+$/),
   name: z.string().trim().min(2).max(100),
   durationDays: z.number().int().positive().max(3650),
-  priceMinor: z.string().regex(/^\\d+$/),
+  priceMinor: z.string().regex(/^\d+$/),
   currency: z.string().trim().length(3).default('USD'),
   features: z.array(z.string().trim().min(1).max(200)).max(30).default([]),
   isActive: z.boolean().default(true)
@@ -46,7 +46,7 @@ const adminCommerceRoutes: FastifyPluginAsync = async app => {
   app.patch('/products/:productId', { preHandler: app.authenticate }, async (request, reply) => {
     if (!['OWNER','ADMIN'].includes(request.authUser!.role)) return reply.code(403).send({ error: 'FORBIDDEN' });
     const params = z.object({ productId: z.string().cuid() }).safeParse(request.params);
-    const body = z.object({ name: z.string().trim().min(2).max(100).optional(), description: z.string().trim().max(2000).nullable().optional(), category: z.string().trim().min(2).max(60).optional(), basePriceMinor: z.string().regex(/^\\d+$/).optional(), currency: z.string().length(3).optional(), isPublished: z.boolean().optional() }).strict().safeParse(request.body);
+    const body = z.object({ name: z.string().trim().min(2).max(100).optional(), description: z.string().trim().max(2000).nullable().optional(), category: z.string().trim().min(2).max(60).optional(), basePriceMinor: z.string().regex(/^\d+$/).optional(), currency: z.string().length(3).optional(), isPublished: z.boolean().optional() }).strict().safeParse(request.body);
     if (!params.success || !body.success || Object.keys(body.data).length === 0) return reply.code(400).send({ error: 'INVALID_REQUEST' });
     const { basePriceMinor, ...productFields } = body.data;
     const data = { ...productFields, ...(basePriceMinor !== undefined ? { basePriceMinor: BigInt(basePriceMinor) } : {}) };
