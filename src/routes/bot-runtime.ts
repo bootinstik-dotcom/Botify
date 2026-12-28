@@ -47,10 +47,19 @@ export const botRuntimeManagementRoutes: FastifyPluginAsync = async app => {
     if (!bot) return reply.code(404).send({ error: 'BOT_NOT_FOUND' });
     if (bot.status === 'SUSPENDED') return reply.code(409).send({ error: 'BOT_SUSPENDED' });
 
+    const confirmation = z.object({ confirmWebhookTakeover: z.boolean().default(false) }).safeParse(request.body ?? {});
+    if (!confirmation.success) return reply.code(400).send({ error: 'INVALID_REQUEST' });
+
     let token: string;
     try {
       token = decryptSecret(bot.encryptedToken, bot.tokenKeyVersion);
       const hookUrl = new URL(`/telegram/bots/${bot.id}/webhook`, env.PUBLIC_APP_URL).toString();
+      const webhookInfo = await telegramCall<{ url?: string }>(token, 'getWebhookInfo', {});
+      if (webhookInfo.url && webhookInfo.url !== hookUrl && !confirmation.data.confirmWebhookTakeover) {
+        let existingWebhookHost = 'unknown';
+        try { existingWebhookHost = new URL(webhookInfo.url).host; } catch { /* omit malformed URL details */ }
+        return reply.code(409).send({ error: 'BOT_WEBHOOK_ALREADY_ASSIGNED', existingWebhookHost, requiresConfirmation: true });
+      }
       await telegramCall(token, 'setWebhook', {
         url: hookUrl,
         secret_token: webhookSecret(bot.id),
