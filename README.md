@@ -6,6 +6,8 @@ Central API/database foundation for the BOTIFY Telegram Mini App. Customer and o
 - Responsive Persian/RTL Telegram Mini App served from the same Altare origin (`/`).
 - Telegram WebApp `initData` login, short-lived bearer session, customer dashboard, bot registration, catalog and customer orders.
 - Owner/admin views for orders, products and customers.
+- Gemini AI chat endpoint and Mini App assistant (server-side API key; never exposed to the browser).
+- Altare infrastructure controls for listing apps, reading logs, deploying and start/stop/restart operations (admin-only).
 - `/health` performs a real PostgreSQL query and returns HTTP 503 when Neon is unreachable.
 
 ## Included
@@ -19,7 +21,7 @@ Central API/database foundation for the BOTIFY Telegram Mini App. Customer and o
 ## Important status
 This is a starter foundation, not a production-ready hosting control plane. Sessions are short-lived HMAC-signed bearer tokens; refresh-token rotation, logout/revocation, rate limits, CSRF/origin hardening and complete role/ownership guards are still required before public production use. The encryption key is a single environment key for local development; production should use a managed KMS and key rotation.
 
-No Altare, Telegram Serverless, VPS deployment, blockchain payment verification, or live bot control is connected yet. Payment records are designed to store verified chain observations; a client screenshot or client-side success must never mark a payment as paid.
+Altare controls are available when an Altare team API token and tenant ID are configured. Customer bot tokens can be registered securely, but automatic deployment and per-customer bot runtime orchestration are still not complete. Telegram Serverless/VPS adapters and blockchain payment verification are not connected yet. Payment records are designed to store verified chain observations; a client screenshot or client-side success must never mark a payment as paid.
 
 ## Requirements
 - Node.js 22+
@@ -57,6 +59,23 @@ Telegram sign-in: POST /v1/auth/telegram with { "initData": "<Telegram.WebApp.in
 - `PATCH /v1/admin/orders/:orderId/status` — update operational order status and internal notes. Payment confirmation remains separate and cannot be performed through this endpoint.
 
 All prices are sent as integer minor-unit strings; the API never trusts a customer-supplied price. OWNER bootstrap: set `OWNER_TELEGRAM_IDS=858897695` in the backend environment (the `.env.example` contains this initial value for setup guidance).
+
+## Integration environment variables
+
+- `GEMINI_API_KEY` — server-side Google AI Studio key for Gemini assistant.
+- `GEMINI_MODEL` — defaults to `gemini-3.8-flash`.
+- `ALTARE_API_TOKEN` — Altare team API token with `servers:view`, `servers:power`, and `servers:console` scopes (deploy also requires `servers:power`).
+- `ALTARE_TENANT_ID` — Altare team/tenant ID.
+
+Never put these keys in Mini App JavaScript or commit them to GitHub. Configure them in Altare → Deployments → Settings → Variables.
+
+## New endpoints
+
+- `GET /v1/ai/status` and `POST /v1/ai/chat` — authenticated Gemini assistant.
+- `GET /v1/admin/platform/status` and `/servers` — OWNER/ADMIN infrastructure overview.
+- `POST /v1/admin/platform/servers/:serverId/power` — start, stop, restart.
+- `POST /v1/admin/platform/servers/:serverId/deploy` — deploy latest `main` commit.
+- `GET /v1/admin/platform/servers/:serverId/logs` — read recent logs.
 
 ## Next implementation milestones
 1. Signed session cookies or short-lived access/refresh tokens and authentication middleware.
