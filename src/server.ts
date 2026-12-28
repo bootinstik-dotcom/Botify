@@ -27,7 +27,7 @@ await app.register(helmet, {
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       frameAncestors: ["'none'"],
-      formAction: ["'self'']
+      formAction: ["'self'"]
     }
   }
 });
