@@ -29,3 +29,50 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .button-icon{width:16px;height:16px;vertical-align:middle;margin-left:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .admin-link{display:flex;align-items:center;gap:10px}
 .admin-link svg{width:19px;height:19px;flex:none;fill:none;stroke:#4288eb;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* BOTIFY premium midnight control-room theme */
+:root{color-scheme:dark;--blue:#4b9cff;--ink:#eef5ff;--muted:#91a5c1;--line:#223752;background:#071426}
+html,body{background:#071426;color:#edf4ff}
+body{background:radial-gradient(ellipse at 82% -12%,#16417a88 0,transparent 38%),radial-gradient(ellipse at 8% 65%,#102d50 0,transparent 35%),linear-gradient(145deg,#071426,#0a1a30 58%,#071426)}
+.ambient-one{background:#1b65c9;opacity:.18}.ambient-two{background:#1b4e87;opacity:.16}
+.topbar{border-color:#1b304a}
+.brand{color:#f3f8ff}.brand-mark{background:linear-gradient(145deg,#53adff,#1760d6);box-shadow:0 10px 28px #1675ef42,inset 0 1px 0 #ffffff80}
+.brand-word small{color:#7890af}.connection{color:#8da2bf}
+.icon-btn{background:#10233b;border-color:#263e5c;color:#b7c9e2}
+.welcome{border:1px solid #244467;background:radial-gradient(circle at 75% 15%,#173f6c 0,transparent 35%),linear-gradient(135deg,#10243d,#0c1c31 60%,#102a49);box-shadow:0 24px 70px #0005,inset 0 1px 0 #ffffff0b}
+.welcome:after{background:linear-gradient(110deg,transparent 45%,#2376d51c)}
+.welcome h1{color:#f1f6ff}.welcome h1 span{color:#5da7ff}.welcome p{color:#9cb0ca}
+.eyebrow{color:#70b2ff}.eyebrow-line{background:#56a4ff}
+.welcome-points span{color:#bdd5f4;background:#122d4e;border-color:#25476e}
+.orb{border-color:#3a75b5a0}.orb-a{box-shadow:0 0 0 17px #1c4c7b55,0 0 0 34px #1b3c6255}.orb-b{border-color:#5797d766}
+.art-core{background:linear-gradient(145deg,#4ca6ff,#1255c5);box-shadow:0 20px 50px #1678f066,inset 0 2px 0 #ffffff70}
+.art-chip{color:#b7ccec;background:#102845;border-color:#2a4b70;box-shadow:0 8px 20px #0003}
+.notice,.hint{color:#9eb4d1;background:#102641;border-color:#29486b}
+.login-notice{display:flex;align-items:center;gap:12px;padding:15px 16px}
+.login-notice strong{display:block;color:#e5f1ff;font-size:12px}
+.login-notice p{margin:4px 0;color:#9eb4d1;font-size:11px;line-height:1.8}
+.login-notice small{color:#6f91b8;font-size:9px;direction:ltr;display:block;text-align:right}
+.login-indicator{width:32px;height:32px;flex:none;border-radius:11px;background:#1a3b5f;display:grid;place-items:center}
+.login-indicator i{width:8px;height:8px;border-radius:50%;background:#ffbd57;box-shadow:0 0 0 5px #ffbd5718}
+.login-retry{margin-right:auto;flex:none;border:1px solid #31577f;background:#153455;color:#d9ebff;border-radius:10px;padding:9px 12px;font-size:10px}
+.hello-row h1,.section-head h2,.section-head h3{color:#f0f6ff}.muted{color:#91a5c1}
+.avatar{background:linear-gradient(145deg,#183b61,#102744);color:#6eb3ff;border-color:#2b4d70}.avatar-status{border-color:#0a1a30}
+.stat-card,.item-card,.form-card,.admin-link{background:linear-gradient(145deg,#10243d,#0d1d32);border-color:#233d5b;box-shadow:0 12px 30px #0002,inset 0 1px 0 #ffffff08}
+.stat-card span,.stat-card small{color:#8fa5c1}.stat-card strong{color:#f0f6ff}.stat-card:after{background:#1a3a5e}
+.stat-icon{background:linear-gradient(145deg,#163b63,#102b4b);color:#6db1ff;box-shadow:inset 0 1px 0 #ffffff0d}
+.tabs{border-color:#203751}.tab{color:#91a5c1}.tab:hover{background:#122c49;color:#d9eaff}.tab.active{background:#173c65;border-color:#285581;color:#8ec4ff;box-shadow:inset 0 1px 0 #ffffff0c}
+.primary{background:linear-gradient(135deg,#4ca5ff,#1763d4);box-shadow:0 10px 25px #1266d544,inset 0 1px 0 #ffffff5c}
+.item-card h3{color:#e6f0ff}.item-card p{color:#91a5c1}.pill{background:#152c47;color:#adc1db;border-color:#2a4564}.pill.green{background:#103a35;color:#72e0b2;border-color:#1c5c50}.pill.orange{background:#3c2b16;color:#ffc36a;border-color:#65471f}
+.empty{background:#0d2036;border-color:#29486b;color:#8ea5c2}
+.form-card label{color:#bfd0e6}.form-card input,.ai-form textarea{background:#0a1b30;border-color:#2a4564;color:#edf5ff}.form-card input::placeholder,.ai-form textarea::placeholder{color:#647d9d}
+.form-card input:focus,.ai-form textarea:focus{border-color:#4b9cff;box-shadow:0 0 0 4px #398df01c}
+.small-btn{background:#102742;border-color:#2b4869;color:#c1d5ee}.small-btn:hover{border-color:#4b94e9;color:#8bc0ff}
+.admin-link{color:#c6d9f1}.admin-link svg{stroke:#70b2ff}.admin-link b{color:#6baeff}
+.ai-chat{background:#0a1b30;border-color:#263f5e}.ai-message.model{background:#112741;border-color:#2b4869;color:#d5e5f8}
+.ai-message.user{background:linear-gradient(135deg,#398cf0,#1859bd)}
+.server-metrics span{background:#112944;border-color:#284564;color:#91a5c1}.server-metrics b{color:#d8e9ff}
+.server-glyph{background:linear-gradient(145deg,#194574,#102c4c);color:#78baff}
+.server-logs{background:#030b16;color:#b8d8ff;border:1px solid #1e3958}
+footer{border-color:#1d334d;color:#7187a4}.footer-brand{color:#b6c9e2}
+.toast{background:#102945;border:1px solid #315273}
+@media(max-width:640px){.login-notice{align-items:flex-start;flex-wrap:wrap}.login-retry{margin-right:44px}.welcome{background:radial-gradient(circle at 50% 12%,#153e6b 0,transparent 36%),linear-gradient(145deg,#10243d,#0c1c31)}}
