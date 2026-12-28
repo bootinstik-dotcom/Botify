@@ -11,9 +11,9 @@ BOTIFY uses Telegram webhooks as the event-driven entry point. Telegram sends ea
 - Bot tokens remain AES-256-GCM encrypted in PostgreSQL.
 - Owners can deploy or stop only their own bots; OWNER/ADMIN can manage any bot.
 - Deployment metadata and audit events are written to PostgreSQL.
-- The initial handler supports `/start` and `/help` and updates the bot heartbeat.
+- The initial handler supports `/start`, `/help`, `/ping`, and a basic echo response for ordinary text messages; it updates the bot heartbeat.
 
-This is the first runtime adapter, not arbitrary source-code hosting. It does not yet execute customer-uploaded Node/Python projects, install customer dependencies, or provide per-bot isolated filesystems. Those capabilities require a separate sandbox/worker design and resource limits.
+This is a basic managed bot runtime, not arbitrary source-code hosting. It does not execute customer-uploaded Node/Python projects, install customer dependencies, or provide per-bot isolated filesystems. It currently provides built-in commands and echo behavior, not a visual bot-flow builder. Those capabilities require a separate sandbox/worker design and resource limits.
 
 ## API
 
