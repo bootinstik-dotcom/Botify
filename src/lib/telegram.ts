@@ -26,7 +26,7 @@ export function validateTelegramInitData(initData: string): TelegramUser {
     .map(([key, value]) => `${key}=${value}`)
     .join('\n');
 
-  const secretKey = createHmac('sha256', 'WebAppData').update(env.TELEGRAM_BOT_TOKEN).digest();
+  const secretKey = createHmac('sha256', env.TELEGRAM_BOT_TOKEN).update('WebAppData').digest();
   const calculated = createHmac('sha256', secretKey).update(dataCheckString).digest();
   const supplied = Buffer.from(hash, 'hex');
   if (supplied.length !== calculated.length || !timingSafeEqual(supplied, calculated)) {
