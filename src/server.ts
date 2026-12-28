@@ -14,6 +14,7 @@ import catalogRoutes from './routes/catalog.js';
 import adminCommerceRoutes, { customerOrderRoutes } from './routes/commerce.js';
 import telegramWebhookRoutes, { registerTelegramWebhook } from './routes/telegram.js';
 import platformRoutes from './routes/platform.js';
+import { botRuntimeManagementRoutes, botRuntimeWebhookRoutes } from './routes/bot-runtime.js';
 
 const app = Fastify({ logger: true, trustProxy: env.NODE_ENV === 'production' });
 
@@ -68,12 +69,14 @@ app.get('/health', async (_request, reply) => {
 await app.register(authRoutes, { prefix: '/v1/auth' });
 await app.register(meRoutes, { prefix: '/v1/me' });
 await app.register(botRoutes, { prefix: '/v1/bots' });
+await app.register(botRuntimeManagementRoutes, { prefix: '/v1/bots' });
 await app.register(customerRoutes, { prefix: '/v1/admin/customers' });
 await app.register(catalogRoutes, { prefix: '/v1/catalog' });
 await app.register(customerOrderRoutes, { prefix: '/v1/orders' });
 await app.register(adminCommerceRoutes, { prefix: '/v1/admin' });
 await app.register(platformRoutes, { prefix: '/v1' });
 await app.register(telegramWebhookRoutes, { prefix: '/telegram' });
+await app.register(botRuntimeWebhookRoutes, { prefix: '/telegram' });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, 'Unhandled request error');
@@ -83,7 +86,11 @@ app.setErrorHandler((error, request, reply) => {
 try {
   await app.listen({ port: env.PORT, host: env.HOST });
   try {
-    await registerTelegramWebhook(app);
+    if (env.TELEGRAM_WEBHOOK_AUTOREGISTER) {
+      await registerTelegramWebhook(app);
+    } else {
+      app.log.info('Master Telegram webhook auto-registration is disabled; existing webhook is left untouched');
+    }
   } catch (error) {
     app.log.error({ err: error }, 'Telegram webhook registration failed; API remains online');
   }
