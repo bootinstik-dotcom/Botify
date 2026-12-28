@@ -13,7 +13,11 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default(''),
   OWNER_TELEGRAM_IDS: z.string().default(''),
   PUBLIC_APP_URL: z.string().url().default('https://botify.go.altare.global'),
-  TELEGRAM_WEBHOOK_SECRET: z.string().min(32).default(process.env.SESSION_SECRET ?? '')
+  TELEGRAM_WEBHOOK_SECRET: z.string().min(32).default(process.env.SESSION_SECRET ?? ''),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+  ALTARE_API_TOKEN: z.string().optional().default(''),
+  ALTARE_TENANT_ID: z.string().optional().default('')
 });
 
 export const env = schema.parse(process.env);
