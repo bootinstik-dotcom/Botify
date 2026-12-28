@@ -80,6 +80,11 @@ app.setErrorHandler((error, request, reply) => {
 
 try {
   await app.listen({ port: env.PORT, host: env.HOST });
+  try {
+    await registerTelegramWebhook(app);
+  } catch (error) {
+    app.log.error({ err: error }, 'Telegram webhook registration failed; API remains online');
+  }
 } catch (error) {
   app.log.error(error);
   process.exit(1);
