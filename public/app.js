@@ -1,5 +1,18 @@
 (function(){
-const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+function showBootError(kind,message){
+  const state=document.querySelector('#login-state');
+  if(state){
+    const strong=state.querySelector('strong'),p=state.querySelector('p'),small=state.querySelector('small');
+    if(strong)strong.textContent='خطای اجرای برنامه';
+    if(p)p.textContent='خود صفحه قبل از تکمیل ورود با خطا روبه‌رو شد.';
+    if(small)small.textContent=kind+': '+String(message||'UNKNOWN').slice(0,240);
+  }
+  const connection=document.querySelector('#connection');
+  if(connection){connection.dataset.level='offline';connection.title=kind+': '+String(message||'UNKNOWN').slice(0,240)}
+}
+window.addEventListener('error',event=>showBootError('JAVASCRIPT_ERROR',event.message||event.error?.message));
+window.addEventListener('unhandledrejection',event=>showBootError('UNHANDLED_REJECTION',event.reason?.message||event.reason));
+const $=s=>document.querySelector(s), $=s=>Array.from(document.querySelectorAll(s));
 const tg=window.Telegram&&window.Telegram.WebApp;
 let token=sessionStorage.getItem('botify_session')||'', me=null, bots=[], orders=[], products=[], aiHistory=[];
 function setConnectionQuality(level,label){const el=$('#connection');if(!el)return;el.dataset.level=level;$('#connection-label').textContent=label;el.title='کیفیت اتصال: '+label}
