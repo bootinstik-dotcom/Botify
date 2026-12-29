@@ -10,7 +10,10 @@
     "start": "node dist/server.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "tgcloud:push": "tgcloud push",
+    "tgcloud:status": "tgcloud status",
+    "tgcloud:migrate": "tgcloud migrate --safe"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
@@ -25,6 +28,7 @@
   "devDependencies": {
     "prisma": "^6.19.0",
     "tsx": "^4.19.3",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "@tgcloud/cli": "^0.3.0"
   }
 }
