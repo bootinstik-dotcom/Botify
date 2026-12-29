@@ -10,6 +10,15 @@ on:
       - ".github/workflows/tgcloud.yml"
       - "package.json"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Inspect cloud modules first; deploy only after reviewing the diff"
+        required: true
+        type: choice
+        options:
+          - inspect
+          - deploy
+        default: inspect
 
 permissions:
   contents: read
@@ -28,14 +37,30 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Deploy modules and Mini App
+      - name: Check CLI credentials
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
         run: |
           test -n "$TGCLOUD_TOKEN" || (echo "Missing GitHub Actions secret: TGCLOUD_TOKEN" && exit 1)
-          npx --yes @tgcloud/cli@0.3.0 push
+      - name: Fetch and inspect existing Telegram Serverless modules
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: |
+          npx --yes @tgcloud/cli@0.3.0 fetch
+          npx --yes @tgcloud/cli@0.3.0 status
+          npx --yes @tgcloud/cli@0.3.0 diff
+      - name: Stop after inspection (safe default)
+        if: ${{ github.event_name == 'push' || inputs.mode != 'deploy' }}
+        run: |
+          echo "Inspection only. Review the cloud/local diff before selecting mode=deploy."
+          exit 0
+      - name: Deploy modules and Mini App
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy' }}
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: npx --yes @tgcloud/cli@0.3.0 push
       - name: Apply safe additive database migrations
-        if: success()
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy' }}
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
         run: npx --yes @tgcloud/cli@0.3.0 migrate --safe
