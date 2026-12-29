@@ -12,7 +12,7 @@ function showBootError(kind,message){
 }
 window.addEventListener('error',event=>showBootError('JAVASCRIPT_ERROR',event.message||event.error?.message));
 window.addEventListener('unhandledrejection',event=>showBootError('UNHANDLED_REJECTION',event.reason?.message||event.reason));
-const $=s=>document.querySelector(s), $=s=>Array.from(document.querySelectorAll(s));
+const $=s=>document.querySelector(s); const $=s=>Array.from(document.querySelectorAll(s));
 const tg=window.Telegram&&window.Telegram.WebApp;
 let token=sessionStorage.getItem('botify_session')||'', me=null, bots=[], orders=[], products=[], aiHistory=[];
 function setConnectionQuality(level,label){const el=$('#connection');if(!el)return;el.dataset.level=level;$('#connection-label').textContent=label;el.title='کیفیت اتصال: '+label}
