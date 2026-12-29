@@ -106,4 +106,22 @@ Bot registration accepts `{ "name": "...", "token": "..." }`. OWNER/ADMIN may ad
 Admin customer search accepts `?q=...` and `?take=...`. Manual customer registration creates a CUSTOMER account; it does not claim or authenticate that Telegram account. The customer must still sign in through Telegram Mini App.
 
 These endpoints are an early foundation. Add request rate limiting, session revocation/refresh, stronger audit coverage, and integration tests before public launch. No bot process is started or stopped by these API routes yet.
-\n\n## Telegram Serverless runtime\n\nSee [docs/serverless-runtime.md](docs/serverless-runtime.md) for runtime behavior, endpoints, and safe migration rules. The master BOTIFY bot webhook is deliberately not changed automatically on startup: keep `TELEGRAM_WEBHOOK_AUTOREGISTER=false` while it is hosted elsewhere. Customer bots use their own stored tokens and per-bot webhook URLs. Never revoke a token merely to move hosting; plan the webhook/polling cutover instead.\n
+\n\n## Telegram Serverless cutover (in progress)
+
+The repository now includes an official Telegram Serverless project:
+- `tgcloud.jsonc` serves the existing `public/` Mini App from Telegram's static hosting.
+- `tgcloud/handlers/message.js` handles the master BOTIFY bot's `/start`, `/help`, and `/ping` updates.
+- `tgcloud/endpoints/getProfile.js` and `gateway.js` use Telegram-verified `ctx.initData.user`; the Mini App calls them through `Telegram.WebApp.Serverless.call`, so this path does not use a custom initData HMAC login or bearer session.
+- The first SQLite schema stores BOTIFY user profiles and customer bot metadata.
+- `.github/workflows/tgcloud.yml` deploys the Mini App and modules when `TGCLOUD_TOKEN` is configured as a GitHub Actions secret.
+
+**Migration is not feature-complete yet.** The Mini App shell/profile and initial bot listing are wired to Telegram Serverless. Bot-token registration, Altare customer-bot provisioning, AI chat, catalog/orders, and admin operations still need their Serverless gateway implementations. Do not remove the existing Altare integration or the Neon database during this transition. Customer bot hosting remains intended for Altare; only the BOTIFY master bot and Mini App move to Telegram Serverless.
+
+### First deployment
+
+1. Enable **Serverless** for the master BOTIFY bot in @BotFather.
+2. Open **Serverless → CLI Access → Access token** and add that token to GitHub repository **Settings → Secrets and variables → Actions** as `TGCLOUD_TOKEN`. This is not the normal BotFather bot token; never commit or paste it into source files.
+3. Pushes to `main` trigger the workflow. The deploy prints the Mini App URL in its logs; set that exact URL as the BOTIFY Main Mini App URL in @BotFather.
+4. Verify `/start`, open the Mini App from the bot, and confirm the profile loads.
+
+## Telegram Serverless runtime\n\nSee [docs/serverless-runtime.md](docs/serverless-runtime.md) for runtime behavior, endpoints, and safe migration rules. The master BOTIFY bot webhook is deliberately not changed automatically on startup: keep `TELEGRAM_WEBHOOK_AUTOREGISTER=false` while it is hosted elsewhere. Customer bots use their own stored tokens and per-bot webhook URLs. Never revoke a token merely to move hosting; plan the webhook/polling cutover instead.\n
