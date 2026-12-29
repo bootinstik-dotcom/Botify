@@ -1,0 +1,41 @@
+name: Deploy BOTIFY to Telegram Serverless
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tgcloud/**"
+      - "public/**"
+      - "tgcloud.jsonc"
+      - ".github/workflows/tgcloud.yml"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: botify-telegram-serverless
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy modules and Mini App
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: |
+          test -n "$TGCLOUD_TOKEN" || (echo "Missing GitHub Actions secret: TGCLOUD_TOKEN" && exit 1)
+          npx --yes @tgcloud/cli@0.3.0 push
+      - name: Apply safe additive database migrations
+        if: success()
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+        run: npx --yes @tgcloud/cli@0.3.0 migrate --safe
