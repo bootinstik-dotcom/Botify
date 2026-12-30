@@ -2,12 +2,12 @@ import { db, EndpointError } from 'sdk';
 import { eq, desc } from 'sdk/db';
 import { users, bots } from '../schema.js';
 
-const OWNER_IDS = new Set(['858897695']);
+const ROLE_BY_TELEGRAM_ID = new Map([['7048466991', 'OWNER'], ['858897695', 'ADMIN']]);
 
 async function currentUser(tg) {
   const telegramId = Number(tg.id);
   const old = await db.select().from(users).where(eq(users.telegramId, telegramId)).get();
-  const role = OWNER_IDS.has(String(telegramId)) ? 'OWNER' : (old?.role || 'CUSTOMER');
+  const role = ROLE_BY_TELEGRAM_ID.get(String(telegramId)) || old?.role || 'CUSTOMER';
   await db.insert(users).values({
     telegramId,
     username: tg.username ?? null,
