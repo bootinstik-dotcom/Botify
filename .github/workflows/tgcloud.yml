@@ -25,7 +25,7 @@ permissions:
 
 concurrency:
   group: botify-telegram-serverless
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -37,6 +37,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate JavaScript syntax
+        run: |
+          node --check public/auth.js
+          node --check public/app.js
+          node --check tgcloud/endpoints/getProfile.js
+          node --check tgcloud/endpoints/gateway.js
       - name: Check CLI credentials
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
@@ -49,18 +55,18 @@ jobs:
           npx --yes @tgcloud/cli@0.3.0 fetch
           npx --yes @tgcloud/cli@0.3.0 status
           npx --yes @tgcloud/cli@0.3.0 diff
-      - name: Stop after inspection (safe default)
-        if: ${{ github.event_name == 'push' || inputs.mode != 'deploy' }}
+      - name: Stop after inspection (manual inspect mode)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'deploy' }}
         run: |
           echo "Inspection only. Review the cloud/local diff before selecting mode=deploy."
           exit 0
       - name: Deploy modules and Mini App
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy' }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy') }}
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
         run: npx --yes @tgcloud/cli@0.3.0 push
       - name: Apply safe additive database migrations
-        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy' }}
+        if: ${{ success() && (github.event_name == 'push' || inputs.mode == 'deploy') }}
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
         run: npx --yes @tgcloud/cli@0.3.0 migrate --safe
