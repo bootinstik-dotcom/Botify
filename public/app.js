@@ -28,9 +28,51 @@ async function loadCatalog(){const d=await api('/v1/catalog');products=d.product
 function money(minor,currency){const n=Number(minor||0)/100;return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n)+' '+(currency||'USD')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function refresh(){try{await Promise.all([loadBots(),loadOrders(),loadCatalog()]);}catch(e){toast('خطا در دریافت اطلاعات: '+e.message);setConnectionQuality('offline','قطع اتصال')}}
-async function start(){if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#f7f9fc');tg.setBackgroundColor('#f7f9fc')}catch{}}
-if(!tg){$('#login-state').querySelector('strong').textContent='اتصال به Telegram WebApp برقرار نشد';$('#login-state').querySelector('p').textContent='کتابخانه رسمی تلگرام در این صفحه بارگذاری نشده است.';$('#login-detail').textContent='SDK_NOT_AVAILABLE · صفحه را یک‌بار ببند و دوباره باز کن.';setConnectionQuality('offline','SDK ناموفق');return}if(!tg.initData){$('#login-state').querySelector('strong').textContent='اطلاعات ورود تلگرام دریافت نشد';$('#login-state').querySelector('p').textContent='این نشست باز شده، اما Telegram initData خالی است. از دکمه ورود داخل گفت‌وگوی ربات استفاده کن.';$('#login-detail').textContent='INIT_DATA_EMPTY · اطلاعات خصوصی نشست دریافت نشد.';setConnectionQuality('offline','نشست ناقص');return}
-try{$('#login-state').querySelector('strong').textContent='در حال ارسال درخواست ورود…';$('#login-state').querySelector('p').textContent='اطلاعات تلگرام دریافت شد؛ منتظر پاسخ سرور هستیم.';$('#login-detail').textContent='درخواست ورود حداکثر تا ۱۵ ثانیه منتظر می‌ماند.';const d=await api('/v1/auth/telegram',{method:'POST',body:JSON.stringify({initData:tg.initData})});token=d.session.token;sessionStorage.setItem('botify_session',token);me=d.user;$('#welcome').hidden=true;$('#app-content').hidden=false;$('#first-name').textContent=me.firstName||me.username||'دوست من';$('#avatar').textContent=(me.firstName||'B').slice(0,1);renderProfile();if(['OWNER','ADMIN'].includes(me.role)){all('.admin-only').forEach(x=>x.hidden=false);loadServers().catch(err=>toast('خطای دریافت سرورها: '+err.message))}await loadAiStatus();await refresh()}catch(e){token='';me=null;sessionStorage.removeItem('botify_session');$('#welcome').hidden=false;$('#app-content').hidden=true;const state=$('#login-state');state.querySelector('strong').textContent='ورود ناموفق بود';state.querySelector('p').textContent='خطای دریافت‌شده از سرور: '+e.message;state.querySelector('small').textContent='AUTH_FAILED · دوباره تلاش کن.';$('#connection').classList.remove('ok');setConnectionQuality('weak','ورود ناموفق')}}
+async function start(){
+  if(!tg){
+    showLoginError('SDK_NOT_AVAILABLE','کتابخانه رسمی تلگرام بارگذاری نشده است. صفحه را از داخل تلگرام باز کن.');
+    return;
+  }
+  try{
+    tg.ready();
+    tg.expand();
+    try{tg.setHeaderColor('#f7f9fc');tg.setBackgroundColor('#f7f9fc')}catch{}
+    setLoginState('در حال تأیید حساب تلگرام…','درخواست مستقیم به endpoint امن Telegram Serverless ارسال می‌شود.','GET_PROFILE_PENDING');
+    me=await window.BOTIFY_AUTH.getProfile();
+    if(!me||!me.telegramId)throw new Error('PROFILE_RESPONSE_INVALID');
+    token='';
+    sessionStorage.removeItem('botify_session');
+    $('#welcome').hidden=true;
+    $('#app-content').hidden=false;
+    $('#first-name').textContent=me.firstName||me.username||'دوست من';
+    $('#avatar').textContent=(me.firstName||'B').slice(0,1);
+    renderProfile();
+    if(['OWNER','ADMIN'].includes(me.role)){
+      all('.admin-only').forEach(x=>x.hidden=false);
+      loadServers().catch(err=>toast('خطای دریافت سرورها: '+err.message));
+    }
+    await loadAiStatus();
+    await refresh();
+  }catch(error){
+    me=null;
+    token='';
+    sessionStorage.removeItem('botify_session');
+    $('#welcome').hidden=false;
+    $('#app-content').hidden=true;
+    const message=error&&error.message?error.message:String(error);
+    showLoginError(error.code||error.type||'AUTH_FAILED',message);
+  }
+}
+function setLoginState(title,message,detail){
+  const state=$('#login-state');
+  state.querySelector('strong').textContent=title;
+  state.querySelector('p').textContent=message;
+  state.querySelector('small').textContent=detail||'';
+}
+function showLoginError(code,message){
+  setLoginState('ورود ناموفق بود',String(message||'خطای نامشخص در تأیید نشست تلگرام.'),'کد خطا: '+String(code||'AUTH_FAILED'));
+  setConnectionQuality('offline','تأیید هویت ناموفق');
+}
 function renderProfile(){if(!me)return;const name=[me.firstName,me.lastName].filter(Boolean).join(' ')||me.username||'کاربر BOTIFY';const initial=(name.trim()[0]||'B');$('#profile-name').textContent=name;$('#profile-username').textContent=me.username?'@'+me.username:'نام کاربری ثبت نشده';$('#profile-telegram-id').textContent=me.telegramId||'—';$('#profile-role').textContent=({OWNER:'مالک',ADMIN:'مدیر',USER:'کاربر'})[me.role]||me.role||'کاربر';$('#profile-status').textContent=me.status==='ACTIVE'?'فعال':(me.status||'—');$('#profile-language').textContent=({fa:'فارسی',en:'English',ru:'Русский'})[me.languageCode]||me.languageCode||'—';$('#profile-avatar').textContent=initial;$('#profile-avatar-large').textContent=initial}
 $('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 async function loadAiStatus(){try{const d=await api('/v1/ai/status');$('#ai-status').textContent=d.configured?'متصل · '+d.model:'نیازمند تنظیم API Key';$('#ai-status').className='pill '+(d.configured?'green':'orange')}catch(e){$('#ai-status').textContent='در دسترس نیست'}}
