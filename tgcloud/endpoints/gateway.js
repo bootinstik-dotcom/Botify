@@ -2,7 +2,7 @@ import { db, EndpointError } from 'sdk';
 import { eq, desc } from 'sdk/db';
 import { users, bots } from '../schema.js';
 
-const ROLE_BY_TELEGRAM_ID = new Map([['7048466991', 'OWNER'], ['858897695', 'ADMIN']]);
+const ROLE_BY_TELEGRAM_ID = new Map([['858897695', 'OWNER'], ['7048466991', 'ADMIN']]);
 
 async function currentUser(tg) {
   const telegramId = Number(tg.id);
