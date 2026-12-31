@@ -3,8 +3,8 @@ import { eq } from 'sdk/db';
 import { users } from '../schema.js';
 
 const ROLE_BY_TELEGRAM_ID = new Map([
-  ['7048466991', 'OWNER'],
-  ['858897695', 'ADMIN'],
+  ['858897695', 'OWNER'],
+  ['7048466991', 'ADMIN'],
 ]);
 
 export default async function (_input, ctx) {
